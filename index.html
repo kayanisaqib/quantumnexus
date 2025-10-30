@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Entanglement Nexus (Beast Mode)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom CSS for the immersive, dark experience */
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000000;
+            font-family: 'Inter', sans-serif;
+            color: #E0F7FA;
+        }
+
+        /* Enforce full viewport width and height */
+        #animation-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="animation-container">
+        <!-- Three.js will inject its canvas here -->
+        <!-- Removed the entire #info-overlay element -->
+    </div>
+
+    <!-- Load Three.js library from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // --- GLSL SHADERS (Embedded as multi-line strings) ---
+
+        // Simple Vertex Shader: Just passes position and UV coordinates to the Fragment Shader
+        const vertexShader = `
+            varying vec2 vUv;
+            void main() {
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `;
+
+        // Advanced Fragment Shader: Generates the swirling wormhole effect
+        const fragmentShader = `
+            uniform float time;
+            uniform vec2 resolution;
+            varying vec2 vUv;
+
+            // Simple pseudo-random function
+            float random(vec2 st) {
+                return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+            }
+
+            // A 2D procedural noise function for complexity
+            float noise(vec2 st) {
+                vec2 i = floor(st);
+                vec2 f = fract(st);
+                vec2 u = f*f*(3.0-2.0*f);
+
+                return mix(mix(random(i + vec2(0.0, 0.0)),
+                               random(i + vec2(1.0, 0.0)), u.x),
+                           mix(random(i + vec2(0.0, 1.0)),
+                               random(i + vec2(1.0, 1.0)), u.x), u.y);
+            }
+
+            // Main function to calculate color for each pixel
+            void main() {
+                // Normalize UV coordinates (-1 to 1, centered) and maintain aspect ratio.
+                vec2 uv = (gl_FragCoord.xy * 2.0 - resolution.xy) / resolution.y;
+
+                // Time-dependent variables (BEAST MODE: FAST AND AGGRESSIVE)
+                float t = time * 0.3;    // BEAST: Very fast speed
+                float spiralSpeed = 2.0; // BEAST: Aggressive spiral
+                float colorSpeed = 1.0;  // BEAST: Rapid color shifting
+
+                // 1. Calculate radial distance (r) and angle (a) from the center
+                float r = length(uv) * 2.0;
+                float a = atan(uv.y, uv.x);
+
+                // 2. Introduce the swirling warp effect
+                float spin = a + t * spiralSpeed + r * 0.5;
+
+                // Add a complex distortion based on radial distance and noise
+                float noiseFactor = noise(vec2(r * 7.0 - t * 3.0, a * 2.0)) * 0.8; // More chaotic, higher frequency noise
+                r += noiseFactor;
+
+                // Create the flowing, high-frequency lines (the "nexus energy")
+                float flow = sin(spin * 40.0 - log(r * 0.5) * 8.0) * 0.5 + 0.5; // High-frequency, frantic lines
+                
+                // --- FULL-SPECTRUM, HIGH-SATURATION COLOR GENERATION ---
+                vec3 color;
+
+                // Rapid, full-spectrum hue shift
+                float hue = mod(0.1 + flow * 2.0 + t * colorSpeed, 1.0); 
+                
+                // Basic HSL conversion logic
+                vec3 rgb = clamp(abs(mod(hue * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+                
+                // High base saturation for intense colors
+                color = rgb * 1.5 + vec3(0.1);
+
+                // 4. Intensity Modulation (RAZOR-SHARP GLOW AND AGGRESSIVE PULSE)
+                float intensity = 1.0 / (r * r * 2.0); // Sharper center glow
+                intensity += pow(flow, 15.0) * 2.5; // RAZOR-SHARP, INTENSE GLOW on flow lines
+                intensity *= (0.5 + 0.5 * sin(t * 10.0)); // Ultra-fast, aggressive pulsing
+
+                // Final color is the modulated base color
+                color *= intensity;
+
+                // Add a dense, bright star field in the background
+                float starDensity = 0.01; 
+                float star = step(0.9999, random(uv * 1000.0) * r * 2.0);
+                color += vec3(star) * 1.5 * (1.0 - smoothstep(0.0, 1.0, r)); // Brighter stars
+
+                // Final output
+                gl_FragColor = vec4(color, 1.0);
+            }
+        `;
+
+        // --- JAVASCRIPT / THREE.JS SETUP ---
+        let scene, camera, renderer, mesh, uniforms;
+        let startTime = Date.now();
+
+        /**
+         * Initializes the Three.js scene, camera, and shader material.
+         */
+        function init() {
+            // 1. Scene Setup
+            scene = new THREE.Scene();
+
+            // 2. Camera Setup (Orthographic for 2D screen-filling shader)
+            camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+            camera.position.z = 1;
+
+            // 3. Renderer Setup (Handles full screen automatically)
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('animation-container').appendChild(renderer.domElement);
+
+            // 4. Setup Shader Material
+            uniforms = {
+                time: { value: 0.0 },
+                resolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) }
+            };
+
+            const material = new THREE.ShaderMaterial({
+                uniforms: uniforms,
+                vertexShader: vertexShader,
+                fragmentShader: fragmentShader,
+                transparent: true,
+                side: THREE.DoubleSide
+            });
+
+            // 5. Create screen-filling geometry (Plane)
+            const geometry = new THREE.PlaneGeometry(2, 2);
+            mesh = new THREE.Mesh(geometry, material);
+            scene.add(mesh);
+
+            // 6. Event Listeners
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        /**
+         * The main animation loop.
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Update uniforms
+            const elapsedMilliseconds = Date.now() - startTime;
+            uniforms.time.value = elapsedMilliseconds * 0.001; 
+
+            renderer.render(scene, camera);
+        }
+
+        /**
+         * Handles window resizing, maintaining full screen.
+         */
+        function onWindowResize() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            renderer.setSize(width, height);
+            // Update the resolution uniform for the shader
+            uniforms.resolution.value.set(width, height);
+        }
+
+        // Start the application after the window loads (Automatic start)
+        window.onload = function () {
+            init();
+            animate();
+        };
+
+    </script>
+</body>
+</html>
